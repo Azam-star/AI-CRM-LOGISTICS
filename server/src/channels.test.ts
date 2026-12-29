@@ -22,6 +22,7 @@ function cfg(overrides: Partial<AppConfig> = {}): AppConfig {
     replyTimeoutMs: 1000,
     twilio: { accountSid: 'AC123', authToken: 'secret', from: '+911100001111' },
     whatsapp: { token: 'wa-token', phoneNumberId: '445566' },
+    sarvam: null,
     ...overrides,
   };
 }
@@ -93,9 +94,9 @@ test('placeVoiceCall posts to Twilio and surfaces errors', async () => {
 });
 
 test('parseInbound handles Twilio form, WhatsApp JSON and plain JSON', () => {
-  assert.deepEqual(parseInbound({ From: '+919840011223', Body: '38500 podhum' }), {
+  assert.deepEqual(parseInbound({ From: '+919840011223', Body: '38500, toll included' }), {
     phone: '+919840011223',
-    text: '38500 podhum',
+    text: '38500, toll included',
   });
   assert.deepEqual(parseInbound({ from: '+919840011223', text: '41000' }), {
     phone: '+919840011223',

@@ -36,6 +36,13 @@ export interface RequirementDetail {
   invoice: Invoice | null;
   outreachRunning: boolean;
   lockInProgress: boolean;
+  priceEnquiry: {
+    configured: boolean;
+    number: string;
+    vendorId: number | null;
+    vendorName: string;
+    missing: string[];
+  };
   started?: number;
 }
 

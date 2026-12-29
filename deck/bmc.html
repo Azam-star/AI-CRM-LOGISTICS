@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>BuildX Business Model Canvas — Halal_spot BX-053</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body {
+    width: 1122px; height: 793px;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #111;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page { padding: 26px 28px 14px; height: 100%; display: flex; flex-direction: column; }
+
+  /* header */
+  .head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 10px; }
+  .title { flex: 1; }
+  .title h1 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+  .title .sub { font-size: 17px; font-weight: 400; letter-spacing: .12em; margin-top: 2px; }
+  .title .team { font-size: 8.5px; color: #444; margin-top: 5px; letter-spacing: .02em; }
+  .box { border: 1px solid #111; padding: 4px 7px; font-size: 8px; height: 34px; width: 200px; display: flex; flex-direction: column; justify-content: space-between; }
+  .box.wide { width: 320px; }
+  .box .lab { color: #444; }
+  .box .val { font-size: 10px; font-weight: 700; }
+
+  /* canvas grid */
+  .canvas { flex: 1 1 auto; min-height: 0; overflow: hidden; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: 1.95fr 1fr; border: 1px solid #111; }
+  .cell { border-right: 1px solid #111; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  .split { min-height: 0; }
+  .cell:last-child { border-right: 0; }
+  .cell.bottom { border-top: 1px solid #111; }
+  .c1 { grid-column: 1; grid-row: 1; }
+  .c2 { grid-column: 2; grid-row: 1; }
+  .c3 { grid-column: 3; grid-row: 1; }
+  .c4 { grid-column: 4; grid-row: 1; }
+  .c5 { grid-column: 5; grid-row: 1; border-right: 0; }
+  .cost { grid-column: 1 / span 3; grid-row: 2; }
+  .rev { grid-column: 4 / span 2; grid-row: 2; border-right: 0; }
+  .split { display: grid; grid-template-rows: 1fr 1fr; border-right: 1px solid #111; }
+  .split .cell { border-right: 0; }
+  .split .cell:first-child { border-bottom: 1px solid #111; }
+
+  .hd {
+    background: #e8ebee; font-size: 8.5px; font-weight: 700; letter-spacing: .02em;
+    padding: 3px 6px; border-bottom: 1px solid #111;
+  }
+  .body { padding: 5px 7px 6px; font-size: 8px; line-height: 1.36; }
+  .body p { margin: 0 0 3.5px; }
+  .body p:last-child { margin-bottom: 0; }
+  .body b { font-weight: 700; }
+  .k { color: #0b6b62; font-weight: 700; }
+  .body .lead { font-weight: 700; }
+
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 7px; font-size: 6.6px; color: #333; }
+  .foot .credit { max-width: 430px; line-height: 1.35; }
+  .foot .src { color: #555; font-size: 6.3px; max-width: 560px; line-height: 1.35; text-align: right; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="head">
+    <div class="title">
+      <h1>Business Model Canvas</h1>
+      <div class="sub">BUILDX HACKATHON</div>
+      <div class="team">FreightDesk — AI quoting desk for road freight &nbsp;·&nbsp; Team <b>Halal_spot</b> &nbsp;·&nbsp; Shaik Abdullah Azam (lead), David Pinacus, Harish.D</div>
+    </div>
+    <div class="box"><span class="lab">Team ID:</span><span class="val">BX-053</span></div>
+    <div class="box wide"><span class="lab">Date:</span><span class="val">5 November 2026</span></div>
+  </div>
+
+  <div class="canvas">
+
+    <!-- 1 -->
+    <div class="cell c1">
+      <div class="hd">Key Partners</div>
+      <div class="body">
+        <p><span class="lead">Vendor panel — 71 fleet owners</span> across the Chennai–Bengaluru–Coimbatore belt; KYC-verified, lane and body tagged.</p>
+        <p><span class="lead">Pilot transporters:</span> David Transportation plus 12 brokers' panels already loaded in the demo DB.</p>
+        <p><span class="lead">Sarvam AI</span> — voice agent, <span class="k">₹3.50/min</span>, 60-second billing; only connected calls are charged.</p>
+        <p><span class="lead">WhatsApp Business API</span> for text enquiries alongside voice.</p>
+        <p><span class="lead">Transport associations</span> (Ambattur, Sriperumbudur) for panel access and referrals.</p>
+        <p><span class="lead">Shippers (indirect):</span> 20+ SME manufacturers whose loads the broker prices; we never touch their relationship.</p>
+        <p><span class="lead">Phase 2:</span> NBFC / fuel-card partner for vendor payouts and float.</p>
+        <p><span class="lead">Deliberately not partners:</span> load marketplaces — they sell their own trucks and take the spread.</p>
+        <p><span class="lead">Mentors:</span> BuildX and AIC-BIM network for GTM checks and pilot introductions.</p>
+        <p><span class="lead">No exclusivity asked:</span> brokers keep their own vendors; we index and score them.</p>
+      </div>
+    </div>
+
+    <!-- 2 -->
+    <div class="split c2">
+      <div class="cell">
+        <div class="hd">Key Activities</div>
+        <div class="body">
+          <p><span class="lead">Two-pass matching:</span> hard filters (lane, body, axle, capacity, cargo, KYC) then scoring — availability 30%, reliability 30%, price 25%, response 15%.</p>
+          <p><span class="lead">Parallel outreach</span> to 5–8 vendors per load over WhatsApp + AI voice.</p>
+          <p><span class="lead">Reply parsing</span> into rate, toll terms, vehicle availability, with confidence.</p>
+          <p><span class="lead">Rate-card curation:</span> 300 lane rows, validity windows.</p>
+          <p><span class="lead">Pilot sales</span> and quote-quality reviews; margin and audit controls.</p>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="hd">Key Resources</div>
+        <div class="body">
+          <p><span class="lead">Vendor panel + history</span> — reliability and response data that compounds with every booking.</p>
+          <p><span class="lead">Rate card:</span> 15 origins × 13 destinations = <span class="k">300 rows</span>.</p>
+          <p><span class="lead">Scoring + parsing engine</span> — 51 automated tests passing.</p>
+          <p><span class="lead">Console</span> spanning intake → quotes → lock-in → trip → invoice.</p>
+          <p><span class="lead">Voice stack</span> on Sarvam — swappable commodity, not the moat.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="cell c3">
+      <div class="hd">Value Proposition</div>
+      <div class="body">
+        <p><span class="lead">One load in, five quotes out, a priced L1 in 9.5 minutes</span> — measured on the running prototype.</p>
+        <p><span class="lead">Cheapest of 5–8 quotes, not 3:</span> an <span class="k">11% spread (₹4,200)</span> exists on a single 9-tonne Ambattur → Bengaluru trip.</p>
+        <p><span class="lead">Like-for-like pricing:</span> toll terms normalised, 8% margin pre-filled, L1 and L2 ranked with confidence.</p>
+        <p><span class="lead">Cost:</span> <span class="k">₹38 of AI per requirement</span> — about 1% of the margin on one load — against ₹15–25 per unanswered tele-caller attempt.</p>
+        <p><span class="lead">Control:</span> every quote audited; the agent approves, the AI never commits a price to the customer.</p>
+        <p><span class="lead">Margin kept, not given away:</span> the spread is captured for the broker instead of a marketplace's 8% commission.</p>
+        <p><span class="lead">Proven live:</span> the five-vendor comparison above is a screenshot of the shipped prototype, not a mockup.</p>
+      </div>
+    </div>
+
+    <!-- 4 -->
+    <div class="split c4">
+      <div class="cell">
+      <div class="hd">Customer Relationships</div>
+      <div class="body">
+        <p><span class="lead">Onboarding:</span> one-day setup — rate card import, vendor panel, first live load.</p>
+        <p><span class="lead">Dedicated ops support</span> on WhatsApp for the first 30 days.</p>
+        <p><span class="lead">Weekly quote-quality review:</span> missed lanes, outlier rates, vendor drop-offs.</p>
+        <p><span class="lead">Vendor relations:</span> reliability scoring, on-time payout, dispute trail.</p>
+        <p><span class="lead">Retention:</span> the panel and rate history make switching out costly — quotes live in our console, not an Excel file.</p>
+        <p><span class="lead">Automated:</span> in-app status, no account manager needed after month one.</p>
+      </div>
+      </div>
+      <div class="cell">
+      <div class="hd">Channels</div>
+      <div class="body">
+        <p><span class="lead">Direct field sales</span> in the Ambattur–Sriperumbudur cluster — first 20 desks.</p>
+        <p><span class="lead">Transport association referrals</span> and brokerage WhatsApp groups.</p>
+        <p><span class="lead">BuildX demo day</span> → pilot sign-ups; live load run on the visitor's own lane.</p>
+        <p><span class="lead">Inbound:</span> LinkedIn and logistics communities; demo video of a five-quote load.</p>
+        <p><span class="lead">Phase 2:</span> resellers of small TMS/ERP packages.</p>
+      </div>
+      </div>
+    </div>
+
+    <!-- 5 -->
+    <div class="cell c5">
+      <div class="hd">Customer Segments</div>
+      <div class="body">
+        <p><span class="lead">Freight brokerages</span>, 5–15 staff, quoting 40–80 loads a day, no vendor portal and one overloaded tele-caller.</p>
+        <p><span class="lead">Transport offices</span> quoting for 20+ shippers, rates kept in Excel and WhatsApp.</p>
+        <p><span class="lead">Beachhead:</span> 20 desks in Ambattur–Sriperumbudur; <span class="k">500 desks</span> across the Chennai–Bengaluru–Coimbatore belt.</p>
+        <p><span class="lead">Fit test:</span> quotes 100+ requirements a month and keeps a panel of 15+ vendors.</p>
+        <p><span class="lead">Segment economics:</span> 100+ requirements pays ₹12,000 a month and protects ₹3,024 margin on every load we price.</p>
+        <p><span class="lead">Why now:</span> at ₹3.50 a voice minute, five parallel AI calls cost less than one tele-caller attempt.</p>
+        <p><span class="lead">Later:</span> 3PL ops teams, e-commerce first-mile.</p>
+        <p><span class="lead">Not for:</span> large 3PLs already on EDI portal onboarding.</p>
+        <p><span class="lead">Buyer and user:</span> the owner signs; the tele-caller or ops executive uses it every day.</p>
+        <p><span class="lead">Disqualifier:</span> under 40 requirements a month — the desk is too small to pay for itself.</p>
+      </div>
+    </div>
+
+    <!-- 7 -->
+    <div class="cell bottom cost">
+      <div class="hd">Cost Structure</div>
+      <div class="body">
+        <p><span class="lead">AI voice + parsing:</span> <span class="k">₹38 per requirement</span> — five 90-second calls at ₹7.60 each (2 billed minutes × ₹3.50 + 3 pulses × ₹0.20). Unanswered calls cost ₹0.</p>
+        <p><span class="lead">Per desk per month:</span> ₹3,550 AI and telephony for 100 requirements included; extra requirements billed at ₹60 each (cost ₹38).</p>
+        <p><span class="lead">Infrastructure:</span> ₹4,000/month total at 20 pilot desks (API, DB, hosting).</p>
+        <p><span class="lead">People:</span> 3 founders on sweat equity; ₹0 paid to third parties so far.</p>
+        <p><span class="lead">Acquisition:</span> CAC target ₹6,000 per desk from field visits; payback under one month at ₹8,450 gross profit.</p>
+        <p><span class="lead">Break-even:</span> ~95 desks at ₹12,000 per desk and 70% gross margin.</p>
+        <p><span class="lead">Payments:</span> vendor payout the day after POD by bank transfer — no float, no interest cost today.</p>
+        <p><span class="lead">Support:</span> one founder on ops during the pilot, about 4 hours a week per desk.</p>
+      </div>
+    </div>
+
+    <!-- 8 -->
+    <div class="cell bottom rev">
+      <div class="hd">Revenue Streams</div>
+      <div class="body">
+        <p><span class="lead">SaaS:</span> <span class="k">₹12,000 per desk per month</span>, 100 requirements included — 70% gross margin.</p>
+        <p><span class="lead">Overage:</span> ₹60 per requirement beyond 100 (₹38 cost).</p>
+        <p><span class="lead">Setup + rate-card build:</span> ₹15,000 one-time per brokerage.</p>
+        <p><span class="lead">Annual prepay:</span> ₹1.2 lakh per desk (two months free) for working capital.</p>
+        <p><span class="lead">Scale:</span> 100 desks = <span class="k">₹1.44 Cr ARR</span>; the 500-desk belt = ₹7.2 Cr ARR before other corridors.</p>
+        <p><span class="lead">Pilot target:</span> 20 desks = ₹2.88 lakh MRR; break-even at ~95 desks on the same price.</p>
+        <p><span class="lead">Phase 2:</span> vendor-side listing at ₹99/month and a per-locked-trip fee for high-volume desks.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="foot">
+    <div class="credit">The Business Model Canvas is copyright of <b>Strategyzer.com</b> under Creative Commons CC BY-SA 3.0.</div>
+    <div class="src">Figures from the FreightDesk prototype (5 Nov 2026) with simulated vendor replies, disclosed as such; unit economics are bottom-up assumptions from our own pricing model. Verified inputs: Sarvam ₹3.50/min PAYG with 60-second billing and ₹0.20 per 30-second telephony pulse.</div>
+  </div>
+
+</div>
+</body>
+</html>

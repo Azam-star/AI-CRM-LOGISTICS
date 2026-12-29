@@ -647,6 +647,43 @@ table.table th.num {
   box-shadow: 0 0 0 2px rgba(11, 87, 166, 0.14);
 }
 
+.pw-wrap {
+  position: relative;
+  display: flex;
+}
+
+.pw-wrap input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 58px;
+}
+
+.pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  height: 25px;
+  padding: 0 9px;
+  font-size: 12px;
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--link);
+  background: var(--surface);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pw-toggle:hover {
+  background: var(--surface-2, #f2f4f7);
+}
+
+.pw-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(11, 87, 166, 0.3);
+}
+
 .field .help {
   font-size: 12px;
   color: var(--faint);

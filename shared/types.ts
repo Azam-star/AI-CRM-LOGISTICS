@@ -51,7 +51,6 @@ export interface Vendor {
   /** negative means cheaper than market */
   avgRateVsMarketPct: number;
   avgResponseMins: number;
-  language: 'tamil' | 'english' | 'both';
   preferredChannel: Channel | 'both';
   paymentTermsDays: number;
   kycDone: boolean;
@@ -145,6 +144,10 @@ export interface OutreachAttempt {
   reply: string | null;
   startedAt: string | null;
   repliedAt: string | null;
+  /** provider that carried the attempt, e.g. "sarvam" for a Sarvam Voice Agents call */
+  provider?: string | null;
+  /** provider-side call reference, used to match webhook callbacks */
+  providerRef?: string | null;
 }
 
 /* ------------------------------------------------------------------ quotes */

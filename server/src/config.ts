@@ -53,6 +53,23 @@ export interface WhatsappConfig {
   phoneNumberId: string;
 }
 
+/**
+ * Sarvam AI Voice Agents (Samvaad). `allowedNumber` is a hard allowlist: the
+ * integration refuses to dial any other number, whatever the request says.
+ */
+export interface SarvamConfig {
+  apiKey: string;
+  orgId: string;
+  workspaceId: string;
+  appId: string;
+  appVersion: number;
+  connectionId: string;
+  agentPhoneNumber: string;
+  /** public URL Sarvam posts call results to; the webhook token is appended */
+  webhookUrl: string | null;
+  allowedNumber: string;
+}
+
 export interface AppConfig {
   port: number;
   dbPath: string;
@@ -63,6 +80,7 @@ export interface AppConfig {
   replyTimeoutMs: number;
   twilio: TwilioConfig | null;
   whatsapp: WhatsappConfig | null;
+  sarvam: SarvamConfig | null;
 }
 
 function env(name: string): string | undefined {
@@ -79,6 +97,13 @@ export function loadConfig(): AppConfig {
   const twilioFrom = env('TWILIO_FROM');
   const waToken = env('WHATSAPP_TOKEN');
   const waPhoneId = env('WHATSAPP_PHONE_NUMBER_ID');
+  const sarvamApiKey = env('SARVAM_API_KEY');
+  const sarvamOrgId = env('SARVAM_ORG_ID');
+  const sarvamWorkspaceId = env('SARVAM_WORKSPACE_ID');
+  const sarvamAppId = env('SARVAM_APP_ID');
+  const sarvamConnectionId = env('SARVAM_CONNECTION_ID');
+  const sarvamAgentNumber = env('SARVAM_AGENT_PHONE_NUMBER');
+  const sarvamWebhookUrl = env('SARVAM_WEBHOOK_URL');
 
   return {
     port: Number(env('PORT') ?? 4000) || 4000,
@@ -88,6 +113,20 @@ export function loadConfig(): AppConfig {
     replyTimeoutMs: Number(env('REPLY_TIMEOUT_MS') ?? 15 * 60_000) || 15 * 60_000,
     twilio: twilioSid && twilioToken && twilioFrom ? { accountSid: twilioSid, authToken: twilioToken, from: twilioFrom } : null,
     whatsapp: waToken && waPhoneId ? { token: waToken, phoneNumberId: waPhoneId } : null,
+    sarvam:
+      sarvamApiKey && sarvamOrgId && sarvamWorkspaceId && sarvamAppId && sarvamConnectionId && sarvamAgentNumber && sarvamWebhookUrl
+        ? {
+            apiKey: sarvamApiKey,
+            orgId: sarvamOrgId,
+            workspaceId: sarvamWorkspaceId,
+            appId: sarvamAppId,
+            appVersion: Number(env('SARVAM_APP_VERSION') ?? 1) || 1,
+            connectionId: sarvamConnectionId,
+            agentPhoneNumber: sarvamAgentNumber,
+            webhookUrl: sarvamWebhookUrl,
+            allowedNumber: env('SARVAM_ALLOWED_NUMBER') ?? '6385106931',
+          }
+        : null,
   };
 }
 

@@ -176,7 +176,6 @@ function buildVendors(): Vendor[] {
         onTimePct: 84 + ((i * 5) % 13),
         avgRateVsMarketPct: (i % 8) - 4,
         avgResponseMins: 4 + ((i * 4) % 19),
-        language: i % 5 === 0 ? 'tamil' : 'both',
         preferredChannel: i % 2 === 0 ? 'voice' : 'whatsapp',
         paymentTermsDays: i % 3 === 0 ? 45 : 30,
         kycDone: true,
@@ -191,7 +190,6 @@ function buildVendors(): Vendor[] {
     if (unit(`${name}|pharma`) < 0.25) cargoTypes.push('Pharma');
     if (unit(`${name}|odc`) < 0.25) cargoTypes.push('ODC');
     if (unit(`${name}|chem`) < 0.25) cargoTypes.push('Chemicals');
-    const langRoll = unit(`${name}|lang`);
     const channelRoll = unit(`${name}|chan`);
 
     return {
@@ -215,7 +213,6 @@ function buildVendors(): Vendor[] {
       onTimePct: 76 + Math.floor(unit(`${name}|ontime`) * 22),
       avgRateVsMarketPct: Math.round(-6 + unit(`${name}|mkt`) * 13),
       avgResponseMins: 2 + Math.floor(unit(`${name}|resp`) * 44),
-      language: langRoll < 0.5 ? 'both' : langRoll < 0.85 ? 'tamil' : 'english',
       preferredChannel: channelRoll < 0.45 ? 'voice' : channelRoll < 0.9 ? 'whatsapp' : 'both',
       paymentTermsDays: [15, 30, 45][Math.floor(unit(`${name}|terms`) * 3)] ?? 30,
       kycDone: unit(`${name}|kyc`) > 0.12,
@@ -324,7 +321,7 @@ function whatsappBody(req: Requirement, vendorName: string): string {
 
 function voiceScript(req: Requirement): string {
   return (
-    `Greeting in Tamil, then: requirement is ${req.weightT} tonnes of ${req.cargo} from ${req.origin} to ${req.destination}, ` +
+    `Company introduction, then the requirement: ${req.weightT} tonnes of ${req.cargo} from ${req.origin} to ${req.destination}, ` +
     `${VEHICLE_TYPE_LABEL[req.vehicleType]} ${req.bodySizeFt} ft, loading ${req.loadingDate} at ${req.loadingTime}. ` +
     `Asked: what is your best rate for this trip, and repeat the number back for confirmation.`
   );
@@ -559,7 +556,7 @@ export function seedStore(store: Store): void {
     replyCount: 5,
     startedOffsetMs: -20 * MIN,
     replies: [
-      { vendorName: 'Metro Freight Movers', channel: 'voice', rate: 37800, raw: '37,800 podhum sir, toll included, vehicle ready tomorrow 8 am' },
+      { vendorName: 'Metro Freight Movers', channel: 'voice', rate: 37800, raw: 'Rs. 37,800, toll included, vehicle ready tomorrow 8 am' },
       { vendorName: 'Anand Cargo Carriers', channel: 'whatsapp', rate: 38500, raw: 'Rs. 38,500 all inclusive, vehicle ready tomorrow' },
       { vendorName: 'Kaveri Transports', channel: 'whatsapp', rate: 39500, raw: '39500 rupees, toll included, loading ok' },
       { vendorName: 'Sri Balaji Roadlines', channel: 'voice', rate: 41000, raw: '41000 sir, all inclusive, vehicle ready' },

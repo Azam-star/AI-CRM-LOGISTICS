@@ -1,9 +1,19 @@
-import type { Channel, LockInAttempt, Order, Quote, Requirement, Trip, Vendor } from '../../shared/types';
+import type { Channel, LockInAttempt, Order, OutreachAttempt, Quote, Requirement, Trip, Vendor } from '../../shared/types';
 import { VEHICLE_TYPE_LABEL } from '../../shared/types';
 import { type InboundMessage, modeFor, phoneKey, placeVoiceCall, sendWhatsApp, type SendResult } from './channels';
 import { config } from './config';
 import { withNormalisation } from './domain/aggregation';
 import { flagReason, parseQuoteReply } from './domain/parsing';
+import {
+  enquiryScript,
+  ensureSarvamVendor,
+  isAllowedNumber,
+  parseSarvamWebhook,
+  placeSarvamCall,
+  sarvamReplyText,
+  type SarvamCallResult,
+  type SarvamSendResult,
+} from './sarvam';
 import { attemptsFor, getRequirement, type Store } from './store';
 
 /**
@@ -84,31 +94,31 @@ function whatsappBody(req: Requirement, vendorName: string): string {
 
 function voiceScript(req: Requirement): string {
   return (
-    `Tamil greeting, company introduction, then the requirement: ${req.weightT} tonnes of ${req.cargo} from ` +
+    `Company introduction, then the requirement: ${req.weightT} tonnes of ${req.cargo} from ` +
     `${req.origin} to ${req.destination}, ${VEHICLE_TYPE_LABEL[req.vehicleType]} ${req.bodySizeFt} ft, loading ` +
     `${req.loadingDate} ${req.loadingTime}. Asked for the best rate and read the number back for confirmation.`
   );
 }
 
 const VOICE_REPLIES = (rate: number, tollExtra: boolean): string[] => [
-  `${rate} podhum sir, ${tollExtra ? 'toll extra' : 'toll included'}`,
-  `Vanakkam sir, ${rate} rupees for this trip, vehicle ready`,
+  `${rate} is fine, ${tollExtra ? 'toll extra' : 'toll included'}`,
+  `Hello sir, ${rate} rupees for this trip, vehicle ready`,
   `${rate} sir, ${tollExtra ? 'toll extra' : 'all inclusive'}, loading fine`,
   `Rate ${rate} rupees, detention charges extra`,
 ];
 
 const WHATSAPP_REPLIES = (rate: number, tollExtra: boolean): string[] => [
   `Rs. ${rate.toLocaleString('en-IN')}, ${tollExtra ? 'toll extra' : 'all inclusive'}. Vehicle ready.`,
-  `${rate} ${tollExtra ? 'toll extra' : 'podhum, toll included'}`,
+  `${rate} ${tollExtra ? 'toll extra' : 'toll included'}`,
   `Best rate ${rate} rupees, loading ok`,
-  `ithu ${rate}, ${tollExtra ? 'toll extra' : 'toll included'}, vehicle ready`,
-  `இந்த ட்ரிப்புக்கு ${rate} ரூபாய், வண்டி ரெடி`,
+  `${rate}, ${tollExtra ? 'toll extra' : 'toll included'}, vehicle ready`,
+  `Rate for this trip is ${rate} rupees, vehicle ready`,
 ];
 
 const NO_RATE_REPLIES = [
-  'Call pannunga sir, rate solren',
-  'Vehicle ready, rate evening la solluren',
-  'நாளைக்கு பேசலாம், ரெடி இருக்கு',
+  'Call me later sir, I will tell you the rate',
+  'Vehicle ready, rate by this evening',
+  'Can we talk tomorrow, the vehicle is ready',
 ];
 
 export interface OutreachOutcome {
@@ -312,32 +322,7 @@ export function applyInboundReply(store: Store, message: InboundMessage): Inboun
   attempt.reply = message.text;
   attempt.repliedAt = now;
 
-  let quoteId: string | undefined;
-  if (req) {
-    const parsed = parseQuoteReply(message.text, req.rateCardRate);
-    const quote: Quote = withNormalisation({
-      id: `Q-${store.counters.quote + 1}`,
-      requirementId: req.id,
-      vendorId: attempt.vendorId,
-      vendorName: attempt.vendorName,
-      rate: parsed.rate,
-      tollIncluded: parsed.tollIncluded,
-      availableOnDate: parsed.availableOnDate,
-      conditions: parsed.conditions,
-      channel: attempt.channel,
-      rawText: message.text,
-      confidence: parsed.confidence,
-      receivedAt: now,
-      flagReason: null,
-      verified: false,
-      tollAllowance: 0,
-      normalisedRate: 0,
-    });
-    store.counters.quote += 1;
-    quote.flagReason = flagReason(quote.rate, quote.confidence, req.rateCardRate);
-    store.quotes.push(quote);
-    quoteId = quote.id;
-  }
+  const quoteId = req ? recordReplyQuote(store, attempt, req, message.text, now) : undefined;
 
   settleIfComplete(store, attempt.requirementId, attempt.id);
   notify();
@@ -346,6 +331,177 @@ export function applyInboundReply(store: Store, message: InboundMessage): Inboun
     detail: quoteId ? `parsed ${quoteId} from ${attempt.vendorName}` : `reply recorded from ${attempt.vendorName}`,
     requirementId: attempt.requirementId,
     quoteId,
+  };
+}
+
+/** Parses a reply with the shared quote parser and files the resulting quote. */
+function recordReplyQuote(store: Store, attempt: OutreachAttempt, req: Requirement, text: string, at: string): string {
+  const parsed = parseQuoteReply(text, req.rateCardRate);
+  const quote: Quote = withNormalisation({
+    id: `Q-${store.counters.quote + 1}`,
+    requirementId: req.id,
+    vendorId: attempt.vendorId,
+    vendorName: attempt.vendorName,
+    rate: parsed.rate,
+    tollIncluded: parsed.tollIncluded,
+    availableOnDate: parsed.availableOnDate,
+    conditions: parsed.conditions,
+    channel: attempt.channel,
+    rawText: text,
+    confidence: parsed.confidence,
+    receivedAt: at,
+    flagReason: null,
+    verified: false,
+    tollAllowance: 0,
+    normalisedRate: 0,
+  });
+  store.counters.quote += 1;
+  quote.flagReason = flagReason(quote.rate, quote.confidence, req.rateCardRate);
+  store.quotes.push(quote);
+  return quote.id;
+}
+
+/* --------------------------------------------------- Sarvam price enquiry */
+
+export interface PriceEnquiryOutcome {
+  attempt: OutreachAttempt;
+  result: SarvamSendResult;
+}
+
+/**
+ * Places one AI price enquiry call through Sarvam Voice Agents. The dial target
+ * is always the allowlisted number's vendor (David Transportation by default),
+ * never the shortlist, so this can run safely beside simulated outreach.
+ */
+export async function startPriceEnquiry(store: Store, reqId: string): Promise<PriceEnquiryOutcome> {
+  const req = getRequirement(store, reqId);
+  if (!req) throw new Error('Requirement not found');
+
+  const vendor = ensureSarvamVendor(store);
+  if (!isAllowedNumber(vendor.phone)) {
+    throw new Error(`Sarvam price enquiry is restricted, and ${vendor.phone} is not the allowed number`);
+  }
+
+  const pending = store.attempts.find(
+    (a) => a.requirementId === reqId && a.provider === 'sarvam' && (a.status === 'queued' || a.status === 'in_progress'),
+  );
+  if (pending) throw new Error(`A Sarvam price enquiry call is already in progress (${pending.id})`);
+
+  const script = enquiryScript(req);
+  store.counters.attempt += 1;
+  const attempt: OutreachAttempt = {
+    id: `OA-${store.counters.attempt}`,
+    requirementId: reqId,
+    vendorId: vendor.id,
+    vendorName: vendor.name,
+    channel: 'voice',
+    status: 'in_progress',
+    outbound: script,
+    reply: null,
+    startedAt: new Date().toISOString(),
+    repliedAt: null,
+    provider: 'sarvam',
+    providerRef: null,
+  };
+  store.attempts.push(attempt);
+  if (req.status === 'intake' || req.status === 'shortlisted') req.status = 'outreach';
+  notify();
+
+  const result = await placeSarvamCall({
+    to: vendor.phone,
+    requirementId: reqId,
+    attemptId: attempt.id,
+    script,
+    requirement: req,
+    vendorName: vendor.name,
+  });
+  attempt.providerRef = result.attemptId ?? null;
+
+  if (!result.ok) {
+    attempt.status = 'no_response';
+    attempt.repliedAt = new Date().toISOString();
+    attempt.reply = `Not delivered: ${result.detail}`;
+    settleIfComplete(store, reqId, attempt.id);
+  }
+  notify();
+  return { attempt, result };
+}
+
+export interface SarvamInboundOutcome {
+  ok: boolean;
+  detail: string;
+  requirementId?: string;
+  quoteId?: string;
+  attemptId?: string;
+}
+
+/** Finds the attempt a Sarvam call result belongs to: provider ref, then metadata, then the open call. */
+function findSarvamAttempt(store: Store, result: SarvamCallResult): OutreachAttempt | undefined {
+  if (result.attemptId) {
+    const byRef = store.attempts.find((a) => a.provider === 'sarvam' && a.providerRef === result.attemptId);
+    if (byRef) return byRef;
+  }
+  const metaAttemptId = result.metadata.attemptId;
+  if (metaAttemptId) {
+    const byMetadata = store.attempts.find((a) => a.id === metaAttemptId);
+    if (byMetadata) return byMetadata;
+  }
+  const metaRequirementId = result.metadata.requirementId;
+  return store.attempts
+    .filter(
+      (a) =>
+        a.provider === 'sarvam' &&
+        (a.status === 'queued' || a.status === 'in_progress') &&
+        (!metaRequirementId || a.requirementId === metaRequirementId),
+    )
+    .slice(-1)[0];
+}
+
+/**
+ * Applies the webhook Sarvam posts when a price enquiry ends. A connected call
+ * with a rate becomes a quote through the same parser as every other reply;
+ * anything else resolves the attempt as no_response with the reason.
+ */
+export function applySarvamCallResult(store: Store, body: unknown): SarvamInboundOutcome {
+  const result = parseSarvamWebhook(body);
+  if (!result) return { ok: false, detail: 'Unrecognised Sarvam payload shape' };
+
+  const attempt = findSarvamAttempt(store, result);
+  if (!attempt) return { ok: false, detail: 'No price enquiry attempt matches this Sarvam call' };
+  if (attempt.status === 'replied' || attempt.status === 'no_response') {
+    return {
+      ok: true,
+      detail: `Call result for ${attempt.id} was already recorded`,
+      requirementId: attempt.requirementId,
+      attemptId: attempt.id,
+    };
+  }
+
+  const req = getRequirement(store, attempt.requirementId);
+  const now = new Date().toISOString();
+  const text = sarvamReplyText(result);
+  attempt.repliedAt = now;
+
+  let quoteId: string | undefined;
+  if (!text) {
+    attempt.status = 'no_response';
+    attempt.reply =
+      result.failureReason ??
+      (result.status === 'connected' ? 'Call connected but no rate was captured.' : `Sarvam call: ${result.status}`);
+  } else {
+    attempt.status = 'replied';
+    attempt.reply = text;
+    if (req) quoteId = recordReplyQuote(store, attempt, req, text, now);
+  }
+
+  settleIfComplete(store, attempt.requirementId, attempt.id);
+  notify();
+  return {
+    ok: true,
+    detail: quoteId ? `parsed ${quoteId} from ${attempt.vendorName}` : `call result recorded from ${attempt.vendorName}`,
+    requirementId: attempt.requirementId,
+    quoteId,
+    attemptId: attempt.id,
   };
 }
 

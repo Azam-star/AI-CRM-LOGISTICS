@@ -26,8 +26,14 @@ import { summariseQuotes } from './domain/aggregation';
 import { matchVendors } from './domain/matching';
 import { lookupRate } from './domain/ratecard';
 import { computeMetrics, lockInProgress, outreachInProgress } from './metrics';
+import {
+  missingSarvamSettings,
+  phoneTail,
+  priceEnquiryNumber,
+  SARVAM_VENDOR_NAME,
+} from './sarvam';
 import { applyRateCard } from './seed';
-import { applyInboundReply, startLockIn, startOutreach } from './simulation';
+import { applyInboundReply, applySarvamCallResult, startLockIn, startOutreach, startPriceEnquiry } from './simulation';
 import {
   attemptsFor,
   customerByName,
@@ -65,6 +71,12 @@ function requirementDetail(store: Store, id: string): Record<string, unknown> | 
   const req = getRequirement(store, id);
   if (!req) return null;
 
+  const enquiryNumber = priceEnquiryNumber();
+  const enquiryTail = phoneTail(enquiryNumber);
+  const enquiryVendor = store.vendors.find(
+    (v) => phoneTail(v.phone) === enquiryTail || phoneTail(v.whatsapp) === enquiryTail,
+  );
+
   const match = getMatch(store, id);
   const quotes = quotesFor(store, id).slice().sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
   const summary = summariseQuotes(id, quotes, req.marginPct);
@@ -93,6 +105,13 @@ function requirementDetail(store: Store, id: string): Record<string, unknown> | 
     invoice,
     outreachRunning: outreachInProgress(store, id),
     lockInProgress: lockInProgress(store, id),
+    priceEnquiry: {
+      configured: config.sarvam !== null,
+      number: enquiryNumber,
+      vendorId: enquiryVendor?.id ?? null,
+      vendorName: enquiryVendor?.name ?? SARVAM_VENDOR_NAME,
+      missing: config.sarvam ? [] : missingSarvamSettings(),
+    },
   };
 }
 
@@ -231,6 +250,28 @@ export function createApiRouter(ctx: ServerContext): Router {
 
   router.post('/webhooks/whatsapp', handleInbound);
   router.post('/webhooks/inbound', handleInbound);
+
+  // Sarvam posts the outcome of every price enquiry call here. The token is
+  // appended to SARVAM_WEBHOOK_URL when the call is placed.
+  router.post('/webhooks/sarvam', (req, res) => {
+    if (!webhookTokenOk(req)) {
+      res.status(403).json({ error: 'Invalid webhook token' });
+      return;
+    }
+    const outcome = applySarvamCallResult(store, req.body);
+    if (!outcome.ok) {
+      res.status(404).json({ error: outcome.detail });
+      return;
+    }
+    recordAudit(db, {
+      user: null,
+      action: 'webhook.sarvam_call',
+      entity: 'requirement',
+      entityId: outcome.requirementId,
+      detail: outcome.detail,
+    });
+    res.json({ ok: true, requirementId: outcome.requirementId, quoteId: outcome.quoteId ?? null });
+  });
 
   /* Everything else requires a signed-in user. */
   router.use(requireAuth);
@@ -396,6 +437,29 @@ export function createApiRouter(ctx: ServerContext): Router {
       res.json({ ...requirementDetail(store, id), started: outcome.attemptCount });
     }),
   );
+
+  router.post('/requirements/:id/price-enquiry', (req, res) => {
+    const id = String(req.params.id);
+    const requirement = getRequirement(store, id);
+    if (!requirement) {
+      notFound(res, 'Requirement');
+      return;
+    }
+    startPriceEnquiry(store, id)
+      .then((outcome) => {
+        if (!outcome.result.ok) {
+          audit(req, 'sarvam.price_enquiry.failed', 'requirement', id, outcome.result.detail);
+          res.status(502).json({ error: outcome.result.detail, attemptId: outcome.attempt.id });
+          return;
+        }
+        audit(req, 'sarvam.price_enquiry', 'requirement', id, `${outcome.attempt.vendorName} ${outcome.attempt.vendorId}`);
+        res.json({ ...requirementDetail(store, id), priceEnquiryAttemptId: outcome.attempt.id });
+      })
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : 'Price enquiry failed';
+        res.status(400).json({ error: message });
+      });
+  });
 
   router.get('/requirements/:id/quotes', (req, res) => {
     const id = String(req.params.id);
@@ -662,6 +726,11 @@ export function createApiRouter(ctx: ServerContext): Router {
       dbPath: config.dbPath,
       sessionTtlDays: config.sessionTtlDays,
       channels: modes,
+      sarvam: {
+        configured: config.sarvam !== null,
+        allowedNumber: priceEnquiryNumber(),
+        missing: config.sarvam ? [] : missingSarvamSettings(),
+      },
       webhookTokenSet: config.webhookToken.length > 0,
       counts: tableCounts(db),
     });

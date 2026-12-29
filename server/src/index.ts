@@ -7,6 +7,7 @@ import { channelModes } from './channels';
 import { config } from './config';
 import { hydrate, openDatabase, persist } from './db';
 import { createApiRouter, type ServerContext } from './routes';
+import { ensureSarvamVendor, priceEnquiryNumber } from './sarvam';
 import { seedStore } from './seed';
 import { setMutationListener } from './simulation';
 import { newStore } from './store';
@@ -46,10 +47,11 @@ function boot(): void {
   const existing = hydrate(db);
   const store = existing ?? newStore();
   const seededNow = existing === null;
-  if (seededNow) {
-    seedStore(store);
-    persist(db, store);
-  }
+  if (seededNow) seedStore(store);
+  // A database created before the Sarvam integration still gets the price
+  // enquiry vendor, because the integration only ever dials that number.
+  ensureSarvamVendor(store);
+  persist(db, store);
 
   const ctx: ServerContext = { store, db };
   setMutationListener(() => {
@@ -67,6 +69,11 @@ function boot(): void {
     console.log(`Database ${config.dbPath} (${seededNow ? 'seeded fresh' : 'existing data loaded'})`);
     console.log(`Vendors ${store.vendors.length}, rate card rows ${store.rateCard.length}, requirements ${store.requirements.length}`);
     console.log(`Channels: whatsapp=${modes.whatsapp}, voice=${modes.voice}`);
+    console.log(
+      config.sarvam
+        ? `Sarvam Voice Agents: configured, dials only ${priceEnquiryNumber()}`
+        : 'Sarvam Voice Agents: not configured (set the SARVAM_* variables, see .env.example)',
+    );
     if (config.webhookToken === 'freightdesk-dev-token') {
       console.log('WEBHOOK_TOKEN is not set, using the development default.');
     }

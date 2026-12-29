@@ -232,6 +232,41 @@ export default function RequirementDetail() {
       </Panel>
 
       <Panel
+        title="Sarvam AI price enquiry"
+        hint={
+          detail.priceEnquiry.configured
+            ? `Voice Agents dial ${detail.priceEnquiry.number} only`
+            : 'Sarvam Voice Agents are not configured'
+        }
+        actions={
+          <button
+            type="button"
+            className="btn"
+            disabled={busy !== null || !detail.priceEnquiry.configured}
+            onClick={() => void action('sarvam', () => api.post(`/api/requirements/${id}/price-enquiry`))}
+          >
+            {busy === 'sarvam' ? <span className="spinner" /> : <Icon name="phone" size={15} />}
+            Call {detail.priceEnquiry.vendorName}
+          </button>
+        }
+      >
+        {detail.priceEnquiry.configured ? (
+          <p className="small muted mb-0">
+            The Sarvam agent calls {detail.priceEnquiry.vendorName} on {detail.priceEnquiry.number} and asks for the
+            best rate, whether toll is included, and whether the vehicle is free on the loading date. The call
+            result is posted to <code>/api/webhooks/sarvam</code> and parsed into a quote below.
+          </p>
+        ) : (
+          <div className="callout warning">
+            <strong>Sarvam Voice Agents are not configured</strong>
+            <div className="small mt-2">
+              Set {detail.priceEnquiry.missing.join(', ')} in <code>.env</code> to place the price enquiry call.
+            </div>
+          </div>
+        )}
+      </Panel>
+
+      <Panel
         title="Vendor shortlist"
         hint={
           match
@@ -388,7 +423,8 @@ export default function RequirementDetail() {
                   <Icon name={a.channel === 'voice' ? 'phone' : 'message'} size={15} />
                 </span>
                 <span className="who">{a.vendorName}</span>
-                <Badge tone="plain">{a.channel === 'voice' ? 'AI voice call' : 'Tamil WhatsApp'}</Badge>
+                <Badge tone="plain">{a.channel === 'voice' ? 'AI voice call' : 'WhatsApp'}</Badge>
+                {a.provider === 'sarvam' ? <Badge tone="plain">Sarvam AI</Badge> : null}
                 <Badge
                   tone={
                     a.status === 'replied'

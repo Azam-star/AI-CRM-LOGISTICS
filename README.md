@@ -1,7 +1,7 @@
 # FreightDesk
 
 MVP for AI driven CRM and logistics automation in freight brokerage: requirement to payment, with vendor
-matching, AI voice and Tamil WhatsApp quoting, L1 rate suggestion, vendor lock-in, trip tracking, billing and
+matching, AI voice and WhatsApp quoting, L1 rate suggestion, vendor lock-in, trip tracking, billing and
 payment.
 
 Built from the design document `AI_CRM_Logistics_POC.docx`.
@@ -44,6 +44,7 @@ server/src/
   db.ts              SQLite layer: schema, hydrate, snapshot persist
   audit.ts           Append-only audit log
   channels.ts        Outbound adapters (WhatsApp Cloud API, Twilio) with pure payload builders
+  sarvam.ts          Sarvam Voice Agents price enquiry (allowlisted number only) and webhook parser
   simulation.ts      Outreach and lock-in timelines, inbound reply application
   seed.ts            Sample master data and demo requirements
   domain/            Matching engine, quote parser, L1 aggregation, rate card (unit tested)
@@ -70,8 +71,8 @@ scripts/smoke_test.py  End-to-end suite: auth, admin, webhooks, full business fl
 
 **Outreach.** Each shortlisted vendor gets an attempt on their preferred channel. In simulation mode (the
 default) replies arrive on timers; in live mode the message is actually sent and the reply arrives on the
-webhook. Either way the reply text goes through the same rules parser: `"38500 podhum, toll extra"`,
-`"ithu 41k"`, `Rs. 39,500` and Tamil numerals all parse to a rate with a confidence score. Replies under
+webhook. Either way the reply text goes through the same rules parser: `"38500, toll extra"`,
+`"41k, all inclusive"` and `Rs. 39,500` all parse to a rate with a confidence score. Replies under
 0.80 confidence or more than 30% off the rate card reference are flagged and cannot reach L1 until a sales
 agent verifies them.
 
@@ -100,11 +101,27 @@ Outreach stays in simulation mode until credentials are present (see `.env.examp
 The payload builders and the inbound parser are unit tested; the calls themselves need real accounts and
 have not been exercised against live providers from this machine.
 
+### Sarvam AI price enquiry
+
+The requirement screen has a **Call David Transportation** action. It places one Sarvam Voice Agents
+outbound call to 6385106931 and asks for the best rate, toll treatment and vehicle availability. That
+number is a hard allowlist: `isAllowedNumber` refuses every other number before any HTTP request is made,
+so the shortlist outreach can never turn into a call to another vendor.
+
+Set the `SARVAM_*` variables listed in `.env.example` and point `SARVAM_WEBHOOK_URL` at
+`/api/webhooks/sarvam` (the webhook token is appended for you). Build the agent in the Sarvam dashboard
+with these input variables - `origin`, `destination`, `cargo`, `weight_tonnes`, `vehicle_type`,
+`body_size_ft`, `axle`, `loading_date`, `loading_time`, `question` - and one output variable,
+`quoted_rate`, extracted as a number. The webhook's `final_agent_variables.quoted_rate` is used when
+present; otherwise the English transcript is parsed with the same quote parser as every other channel.
+David Transportation (6385106931) is added to the vendor master on boot when no vendor with that number
+exists, so existing databases pick it up too.
+
 ## Tests
 
 ```
 npm run typecheck     # server and client
-npm test              # 45 unit tests: matching, parser, aggregation, rate card, db, auth, channels
+npm test              # 49 unit tests: matching, parser, aggregation, rate card, db, auth, channels, Sarvam
 python scripts/smoke_test.py   # 68 end-to-end checks against a running server
 ```
 
