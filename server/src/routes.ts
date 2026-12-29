@@ -273,6 +273,18 @@ export function createApiRouter(ctx: ServerContext): Router {
     res.json({ ok: true, requirementId: outcome.requirementId, quoteId: outcome.quoteId ?? null });
   });
 
+  /* Public overview figures for the product overview page. No financial data. */
+  router.get('/overview', (_req, res) => {
+    const m = computeMetrics(store);
+    res.json({
+      vendorCount: m.vendorCount,
+      rateCardRows: m.rateCardRows,
+      quotesReceived: m.quotesReceived,
+      avgMinutesToL1: m.avgMinutesToL1,
+      responseRatePct: m.responseRatePct,
+    });
+  });
+
   /* Everything else requires a signed-in user. */
   router.use(requireAuth);
 

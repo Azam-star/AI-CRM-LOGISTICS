@@ -52,12 +52,17 @@ const SCREENS: { to: string; title: string; body: string }[] = [
   { to: '/app/ratecard', title: 'Rate card', body: 'The pre-fed standard rates, searchable by route, with validity dates.' },
 ];
 
+type OverviewMetrics = Pick<
+  DashboardMetrics,
+  'vendorCount' | 'rateCardRows' | 'quotesReceived' | 'avgMinutesToL1' | 'responseRatePct'
+>;
+
 export default function Landing() {
-  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [metrics, setMetrics] = useState<OverviewMetrics | null>(null);
 
   useEffect(() => {
     api
-      .get<DashboardMetrics>('/api/metrics')
+      .get<OverviewMetrics>('/api/overview')
       .then(setMetrics)
       .catch(() => setMetrics(null));
   }, []);
