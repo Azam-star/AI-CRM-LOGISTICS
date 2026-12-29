@@ -15,6 +15,7 @@ payment.
 An MVP for AI-driven CRM and logistics automation in freight brokerage — vendor matching, AI voice and Tamil WhatsApp quoting, L1 rate suggestion, vendor lock-in, trip tracking, billing and payment, all in one system.
  
 >>>>>>> 8541ca668dbfb044cdc5a5f0a919cd3cc83ece43
+🌐 **Live Demo:** [FreightDesk](https://ai-crm-logistics.onrender.com/)
 Built from the design document `AI_CRM_Logistics_POC.docx`.
  
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
